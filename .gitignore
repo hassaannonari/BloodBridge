@@ -1,0 +1,36 @@
+# Compiled binaries & executables
+build/
+bin/
+*.out
+*.exe
+bloodbridge
+test_ds
+
+# Object & dependency files
+*.o
+*.obj
+*.d
+*.gch
+*.pch
+
+# Libraries
+*.a
+*.so
+*.dylib
+*.dll
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Debug & logs
+*.log
+core
+vgcore.*
