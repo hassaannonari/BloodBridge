@@ -8,3 +8,6 @@ bloodbridge
 
 # Local runtime CSV data (optional)
 data/*.csv
+
+tests/benchmark
+.vscode/
