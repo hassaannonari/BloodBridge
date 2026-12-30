@@ -56,58 +56,6 @@ public:
     {
         requestQueue.push(req);
     }
-    void getShortestPath(int startNode, int targetNode, DynamicArray<int> &path, double &totalDist)
-    {
-        DynamicArray<double> dist;
-        DynamicArray<int> parent;
-        cityNetwork.dijkstra(startNode, dist, parent);
-
-        totalDist = dist[targetNode];
-        // clear any old path
-        path = DynamicArray<int>();
-
-        // Walk backwards from targetNode -> startNode using Stack
-        Stack<int> s;
-        int curr = targetNode;
-        while (curr != -1)
-        {
-            s.push(curr);
-            if (curr == startNode)
-                break;
-            curr = parent[curr];
-        }
-
-        // Pop in forward order: startNode -> ... -> targetNode
-        while (!s.isEmpty())
-        {
-            path.pushBack(s.top());
-            s.pop();
-        }
-    }
-    int findNearestHospitalNode(int fromNode, double &bestDist)
-    {
-        DynamicArray<double> dist;
-        DynamicArray<int> parent;
-        cityNetwork.dijkstra(fromNode, dist, parent);
-
-        int bestNode = -1;
-        bestDist = 1e9;
-
-        for (int i = 0; i < hospitalIds.size(); i++)
-        {
-            Hospital *h = hospitals.find(hospitalIds[i]);
-            if (!h)
-                continue;
-
-            int node = h->getNodeIndex();
-            if (dist[node] < bestDist)
-            {
-                bestDist = dist[node];
-                bestNode = node;
-            }
-        }
-        return bestNode;
-    }
     bool hasPendingRequests() const
     {
         return !requestQueue.isEmpty();
@@ -136,13 +84,234 @@ public:
         inventory.pop();
         return next;
     }
-    void addRoute(int fromNode, int toNode, double distanceKm)
-    {
-        cityNetwork.addEdge(fromNode, toNode, distanceKm);
+    void addRoad(int u, int v, double w) {
+    cityNetwork.addEdge(u, v, w); // undirected or directed, matching your Graph::addEdge
     }
     void findShortestRoute(int startNode, DynamicArray<double> &dist, DynamicArray<int> &parent)
     {
         cityNetwork.dijkstra(startNode, dist, parent);
+    }
+    // ==================== LIVE MAP & DISPATCH HELPERS ====================
+
+    // Reconstructs forward shortest path (startNode -> ... -> targetNode) using Stack
+    void getShortestPath(int startNode, int targetNode, DynamicArray<int> &path, double &totalDist)
+    {
+        DynamicArray<double> dist;
+        DynamicArray<int> parent;
+        cityNetwork.dijkstra(startNode, dist, parent);
+
+        totalDist = dist[targetNode];
+        path = DynamicArray<int>(); // reset
+
+        Stack<int> s;
+        int curr = targetNode;
+        while (curr != -1)
+        {
+            s.push(curr);
+            if (curr == startNode)
+                break;
+            curr = parent[curr];
+        }
+
+        while (!s.isEmpty())
+        {
+            path.pushBack(s.top());
+            s.pop();
+        }
+    }
+
+    // Finds nearest hospital node to an accident scene
+    int findNearestHospitalNode(int fromNode, double &bestDist)
+    {
+        DynamicArray<double> dist;
+        DynamicArray<int> parent;
+        cityNetwork.dijkstra(fromNode, dist, parent);
+
+        int bestNode = -1;
+        bestDist = 1e9;
+
+        for (int i = 0; i < hospitalIds.size(); i++)
+        {
+            Hospital *h = hospitals.find(hospitalIds[i]);
+            if (!h)
+                continue;
+
+            int node = h->getNodeIndex();
+            if (dist[node] < bestDist)
+            {
+                bestDist = dist[node];
+                bestNode = node;
+            }
+        }
+        return bestNode;
+    }
+
+    // Finds nearest compatible donor home node
+    int findNearestDonorNode(int fromNode, const CustomString &bloodGroup, double &bestDist)
+    {
+        DynamicArray<double> dist;
+        DynamicArray<int> parent;
+        cityNetwork.dijkstra(fromNode, dist, parent);
+
+        int bestNode = -1;
+        bestDist = 1e9;
+
+        for (int i = 0; i < donorIds.size(); i++)
+        {
+            Donor *d = donors.find(donorIds[i]);
+            if (!d || !(d->getBloodGroup() == bloodGroup))
+                continue;
+
+            int node = d->getNodeIndex();
+            if (dist[node] < bestDist)
+            {
+                bestDist = dist[node];
+                bestNode = node;
+            }
+        }
+        return bestNode;
+    }
+
+    // Pops the soonest-to-expire blood unit matching a specific blood group
+    BloodUnit dispatchMatchingUnit(const CustomString &neededGroup)
+    {
+        DynamicArray<BloodUnit> skipped;
+        BloodUnit matched;
+
+        while (!inventory.isEmpty())
+        {
+            BloodUnit u = inventory.top();
+            inventory.pop();
+
+            if (u.getBloodGroup() == neededGroup)
+            {
+                matched = u;
+                break;
+            }
+            skipped.pushBack(u);
+        }
+
+        for (int i = 0; i < skipped.size(); i++)
+        {
+            inventory.push(skipped[i]);
+        }
+        return matched;
+    }
+
+    bool updateDonor(const Donor &updated)
+    {
+        Donor *existing = donors.find(updated.getId());
+        if (!existing || !updated.isValid())
+            return false;
+        *existing = updated;
+        return true;
+    }
+
+    bool deleteDonor(int donorId)
+    {
+        if (!donors.remove(donorId))
+            return false;
+
+        DynamicArray<int> nextIds;
+        for (int i = 0; i < donorIds.size(); i++)
+        {
+            if (donorIds[i] != donorId)
+                nextIds.pushBack(donorIds[i]);
+        }
+        donorIds = nextIds;
+        return true;
+    }
+
+    bool updateHospital(const Hospital &updated)
+    {
+        Hospital *existing = hospitals.find(updated.getId());
+        if (!existing || !updated.isValid())
+            return false;
+        *existing = updated;
+        return true;
+    }
+
+    bool deleteHospital(int hospitalId)
+    {
+        if (!hospitals.remove(hospitalId))
+            return false;
+
+        DynamicArray<int> nextIds;
+        for (int i = 0; i < hospitalIds.size(); i++)
+        {
+            if (hospitalIds[i] != hospitalId)
+                nextIds.pushBack(hospitalIds[i]);
+        }
+        hospitalIds = nextIds;
+        return true;
+    }
+
+    void mergeDonors(Donor *arr, int l, int mid, int r)
+    {
+        int n = r - l + 1;
+        Donor *temp = new Donor[n];
+
+        int i = l, j = mid + 1, k = 0;
+        while (i <= mid && j <= r)
+        {
+            if (arr[i].getId() <= arr[j].getId())
+            {
+                temp[k++] = arr[i++];
+            }
+            else
+            {
+                temp[k++] = arr[j++];
+            }
+        }
+        while (i <= mid)
+            temp[k++] = arr[i++];
+        while (j <= r)
+            temp[k++] = arr[j++];
+
+        for (int p = 0; p < n; p++)
+        {
+            arr[l + p] = temp[p];
+        }
+        delete[] temp;
+    }
+
+    void mergeSortDonors(Donor *arr, int l, int r)
+    {
+        if (l >= r)
+            return;
+        int mid = l + (r - l) / 2;
+        mergeSortDonors(arr, l, mid);
+        mergeSortDonors(arr, mid + 1, r);
+        mergeDonors(arr, l, mid, r);
+    }
+
+    // Returns a sorted DynamicArray of all donors
+    void getDonorsSortedById(DynamicArray<Donor> &out)
+    {
+        int count = donorIds.size();
+        out = DynamicArray<Donor>();
+        if (count == 0)
+            return;
+
+        Donor *arr = new Donor[count];
+        int idx = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Donor *d = donors.find(donorIds[i]);
+            if (d)
+                arr[idx++] = *d;
+        }
+
+        if (idx > 1)
+        {
+            mergeSortDonors(arr, 0, idx - 1);
+        }
+
+        for (int i = 0; i < idx; i++)
+        {
+            out.pushBack(arr[i]);
+        }
+        delete[] arr;
     }
     const DynamicArray<int> &getDonorIds() const
     {

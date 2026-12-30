@@ -1,21 +1,18 @@
 CXX      := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Isrc/ds -Isrc/core -Isrc/ui $(shell wx-config --cxxflags)
+CXXFLAGS := -std=c++17 -Wall -O2 $(shell wx-config --cxxflags)
 LDFLAGS  := $(shell wx-config --libs)
 
-UI_SRCS  := $(wildcard src/ui/*.cpp)
 TARGET   := bloodbridge
+SRC      := src/main.cpp
 
 all: $(TARGET)
 
-$(TARGET): $(UI_SRCS)
-	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+$(TARGET): $(SRC) src/ui/MainFrame.h src/ui/MapPanel.h src/core/BloodBankManager.h src/core/FileStorage.h
+	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LDFLAGS)
 
-run: $(TARGET)
+run: all
+	mkdir -p data
 	./$(TARGET)
 
-benchmark: tests/benchmark.cpp
-	$(CXX) -std=c++17 -O2 -Isrc/ds -Isrc/core $< -o benchmark_runner
-	./benchmark_runner
-
 clean:
-	rm -f $(TARGET) benchmark_runner
+	rm -f $(TARGET)
