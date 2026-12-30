@@ -1,36 +1,10 @@
-# Compiled binaries & executables
-build/
-bin/
-*.out
-*.exe
-bloodbridge
+# Compiled binaries
 test_ds
-
-# Object & dependency files
+test_manager
+test_storage
+bloodbridge
 *.o
-*.obj
-*.d
-*.gch
-*.pch
+*.out
 
-# Libraries
-*.a
-*.so
-*.dylib
-*.dll
-
-# IDE & Editor files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Debug & logs
-*.log
-core
-vgcore.*
+# Local runtime CSV data (optional)
+data/*.csv

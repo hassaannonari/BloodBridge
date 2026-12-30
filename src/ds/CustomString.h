@@ -3,7 +3,7 @@ This file contains the required functions to implement the custom string datatyp
 
 */
 
-#pragma onces
+#pragma once
 #include <cstring>
 #include <cstdlib>
 
