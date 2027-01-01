@@ -129,12 +129,33 @@ void testColdChainRouting()
     std::cout << "Pass: Cold-Chain Dijkstra Routing\n";
 }
 
+void testRequestDispatchUpdatesInventory()
+{
+    BloodBankManager manager(5);
+    manager.addBloodUnit(BloodUnit(1, 1, 101, "O+", "2027-03-01"));
+    manager.addBloodUnit(BloodUnit(2, 1, 101, "O+", "2026-12-31"));
+    manager.addBloodUnit(BloodUnit(3, 1, 101, "A+", "2027-01-15"));
+
+    BloodRequest request(20, 101, 2, 1, "O+", "2026-12-30 10:00");
+    manager.addBloodRequest(request);
+
+    DynamicArray<BloodUnit> dispatched;
+    assert(manager.processNextRequestWithDispatch(dispatched));
+    assert(dispatched.size() == 2);
+    assert(dispatched[0].getExpiryDate() == "2026-12-31");
+    assert(manager.countInventoryForGroup("O+") == 0);
+    assert(manager.countInventoryForGroup("A+") == 1);
+
+    std::cout << "Pass: Request Dispatch Updates Inventory\n";
+}
+
 int main()
 {
     testDonorsAndHospitals();
     testInventoryOrdering();
     testRequestPriority();
     testColdChainRouting();
+    testRequestDispatchUpdatesInventory();
 
     std::cout << "\nAll BloodBankManager tests passed!\n";
     return 0;

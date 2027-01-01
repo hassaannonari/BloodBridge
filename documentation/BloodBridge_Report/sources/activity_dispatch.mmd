@@ -1,0 +1,11 @@
+flowchart TD
+  A[Select accident / destination] --> B[Dijkstra shortest path]
+  B --> C[Animate ambulance]
+  C --> D[Select hospital]
+  D --> E[Create blood request]
+  E --> F{Matching FEFO units?}
+  F -->|Yes| G[Dispatch units]
+  F -->|No| H[Reject / keep queued]
+  G --> I[Animate blood van]
+  H --> J[Update status]
+  I --> J

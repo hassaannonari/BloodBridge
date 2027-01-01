@@ -2,7 +2,7 @@ CXX      := g++
 CXXFLAGS := -std=c++17 -Wall -O2 $(shell wx-config --cxxflags)
 LDFLAGS  := $(shell wx-config --libs)
 
-TARGET   := bloodbridge
+TARGET   := bloodbridge.exe
 SRC      := src/main.cpp
 
 all: $(TARGET)
@@ -16,3 +16,5 @@ run: all
 
 clean:
 	rm -f $(TARGET)
+
+.PHONY: all run clean

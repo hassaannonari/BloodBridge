@@ -38,6 +38,12 @@ public:
     }
     void addHospital(const Hospital &h)
     {
+        if (!h.isValid() ||
+            h.getNodeIndex() < 0 ||
+            h.getNodeIndex() >= cityNetwork.getNumVertices())
+        {
+            return;
+        }
         if (!hospitals.find(h.getId()))
         {
             hospitalIds.pushBack(h.getId());
@@ -64,6 +70,47 @@ public:
     {
         return !inventory.isEmpty();
     }
+    void getInventoryUnits(DynamicArray<BloodUnit> &out) const
+    {
+        out = DynamicArray<BloodUnit>();
+        DynamicArray<BloodUnit> sorted;
+        MinHeap<BloodUnit> copy = inventory;
+        while (!copy.isEmpty())
+        {
+            BloodUnit unit = copy.top();
+            copy.pop();
+            sorted.pushBack(unit);
+        }
+        for (int i = 0; i < sorted.size(); i++)
+        {
+            out.pushBack(sorted[i]);
+        }
+    }
+    void getPendingRequests(DynamicArray<BloodRequest> &out) const
+    {
+        out = DynamicArray<BloodRequest>();
+        MinHeap<BloodRequest> copy = requestQueue;
+        while (!copy.isEmpty())
+        {
+            BloodRequest request = copy.top();
+            copy.pop();
+            out.pushBack(request);
+        }
+    }
+    int countInventoryForGroup(const CustomString &bloodGroup) const
+    {
+        int count = 0;
+        DynamicArray<BloodUnit> units;
+        getInventoryUnits(units);
+        for (int i = 0; i < units.size(); i++)
+        {
+            if (units[i].getBloodGroup() == bloodGroup)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
     BloodRequest processNextRequest()
     {
         if (requestQueue.isEmpty())
@@ -86,6 +133,14 @@ public:
     }
     void addRoad(int u, int v, double w) {
     cityNetwork.addEdge(u, v, w); // undirected or directed, matching your Graph::addEdge
+    }
+    void addRoute(int u, int v, double w)
+    {
+        addRoad(u, v, w);
+    }
+    int getCityNodeCount() const
+    {
+        return cityNetwork.getNumVertices();
     }
     void findShortestRoute(int startNode, DynamicArray<double> &dist, DynamicArray<int> &parent)
     {
@@ -132,7 +187,7 @@ public:
 
         for (int i = 0; i < hospitalIds.size(); i++)
         {
-            Hospital *h = hospitals.find(hospitalIds[i]);
+            const Hospital *h = hospitals.find(hospitalIds[i]);
             if (!h)
                 continue;
 
@@ -144,6 +199,18 @@ public:
             }
         }
         return bestNode;
+    }
+    int findHospitalIdAtNode(int nodeIndex) const
+    {
+        for (int i = 0; i < hospitalIds.size(); i++)
+        {
+            const Hospital *h = hospitals.find(hospitalIds[i]);
+            if (h && h->getNodeIndex() == nodeIndex)
+            {
+                return h->getId();
+            }
+        }
+        return 0;
     }
 
     // Finds nearest compatible donor home node
@@ -197,6 +264,65 @@ public:
         }
         return matched;
     }
+    bool dispatchRequest(const BloodRequest &request, DynamicArray<BloodUnit> &dispatched)
+    {
+        dispatched = DynamicArray<BloodUnit>();
+
+        if (!request.isValid())
+        {
+            return false;
+        }
+
+        int available = countInventoryForGroup(request.getBloodGroup());
+        if (available < request.getQuantity())
+        {
+            return false;
+        }
+
+        DynamicArray<BloodUnit> retained;
+        int dispatchedCount = 0;
+
+        while (!inventory.isEmpty())
+        {
+            BloodUnit unit = inventory.top();
+            inventory.pop();
+
+            if (unit.getBloodGroup() == request.getBloodGroup() &&
+                dispatchedCount < request.getQuantity())
+            {
+                dispatched.pushBack(unit);
+                dispatchedCount++;
+            }
+            else
+            {
+                retained.pushBack(unit);
+            }
+        }
+
+        for (int i = 0; i < retained.size(); i++)
+        {
+            inventory.push(retained[i]);
+        }
+
+        return dispatchedCount == request.getQuantity();
+    }
+    bool processNextRequestWithDispatch(DynamicArray<BloodUnit> &dispatched)
+    {
+        dispatched = DynamicArray<BloodUnit>();
+        if (requestQueue.isEmpty())
+        {
+            return false;
+        }
+
+        BloodRequest request = requestQueue.top();
+        if (!dispatchRequest(request, dispatched))
+        {
+            return false;
+        }
+
+        requestQueue.pop();
+        return true;
+    }
 
     bool updateDonor(const Donor &updated)
     {
@@ -225,7 +351,9 @@ public:
     bool updateHospital(const Hospital &updated)
     {
         Hospital *existing = hospitals.find(updated.getId());
-        if (!existing || !updated.isValid())
+        if (!existing || !updated.isValid() ||
+            updated.getNodeIndex() < 0 ||
+            updated.getNodeIndex() >= cityNetwork.getNumVertices())
             return false;
         *existing = updated;
         return true;

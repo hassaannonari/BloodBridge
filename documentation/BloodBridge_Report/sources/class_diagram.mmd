@@ -1,0 +1,60 @@
+classDiagram
+  class BloodBankManager {
+    +HashTable donors
+    +HashTable hospitals
+    +MinHeap units
+    +MinHeap requests
+    +Graph cityGraph
+    +addDonor()
+    +addHospital()
+    +addUnit()
+    +submitRequest()
+    +dispatchFEFO()
+    +processRequest()
+    +shortestPath()
+  }
+  class Donor {
+    +int id
+    +CustomString name
+    +CustomString group
+    +int node
+  }
+  class Hospital {
+    +int id
+    +CustomString name
+    +int node
+  }
+  class BloodUnit {
+    +int unitId
+    +CustomString group
+    +CustomString expiryDate
+    +operator~lt~()
+  }
+  class BloodRequest {
+    +int reqId
+    +int urgency
+    +long timestamp
+    +operator~lt~()
+  }
+  class Graph {
+    +DynamicArray adj
+    +addEdge()
+    +bfs()
+    +dijkstra()
+  }
+  class MinHeap {
+    +push()
+    +pop()
+    +top()
+  }
+  class HashTable {
+    +insert()
+    +find()
+  }
+  BloodBankManager --> Donor
+  BloodBankManager --> Hospital
+  BloodBankManager --> BloodUnit
+  BloodBankManager --> BloodRequest
+  BloodBankManager --> Graph
+  BloodBankManager --> MinHeap
+  BloodBankManager --> HashTable

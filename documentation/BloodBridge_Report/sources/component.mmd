@@ -1,0 +1,10 @@
+flowchart TB
+  UI[wxWidgets UI\nMainFrame MapPanel]
+  Core[BloodBankManager]
+  Models[Donor Hospital\nBloodUnit BloodRequest]
+  DS[Custom DS\nHashTable MinHeap Graph]
+  Persist[FileStorage CSV]
+  UI --> Core
+  Core --> Models
+  Core --> DS
+  Core --> Persist

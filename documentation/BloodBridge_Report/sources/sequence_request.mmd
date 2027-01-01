@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant U as User
+  participant MF as MainFrame
+  participant M as BloodBankManager
+  participant RH as Request MinHeap
+  participant UH as Unit MinHeap
+  U->>MF: submitRequest
+  MF->>M: submitRequest
+  M->>RH: push BloodRequest
+  RH-->>M: ok
+  M-->>MF: status
+  MF-->>U: refresh UI
+  U->>MF: processNext
+  MF->>M: processRequest
+  M->>RH: pop highest priority
+  M->>UH: pop FEFO matching units
+  UH-->>M: units or insufficient
+  M-->>MF: result

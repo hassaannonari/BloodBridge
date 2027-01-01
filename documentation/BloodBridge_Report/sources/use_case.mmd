@@ -1,0 +1,15 @@
+flowchart LR
+  User((User))
+  subgraph BloodBridge
+    UC1[Manage Donors]
+    UC2[Manage Hospitals]
+    UC3[Add Blood Units]
+    UC4[Submit Requests]
+    UC5[FEFO Dispatch]
+    UC6[Process Priority Requests]
+    UC7[Calculate Routes Dijkstra]
+    UC8[View Live Map]
+    UC9[Save Load CSV]
+    UC10[Animate Dispatch]
+  end
+  User --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
